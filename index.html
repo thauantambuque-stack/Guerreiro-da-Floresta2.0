@@ -1,0 +1,2112 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#122019">
+  <meta name="description" content="Guerreiro da Floresta: uma aventura de ação pixelada para navegador.">
+  <title>Guerreiro da Floresta</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: "Trebuchet MS", Arial, sans-serif;
+      background: #101a15;
+      color: #e8e4ca;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      min-height: 100svh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      background:
+        radial-gradient(ellipse at 50% 35%, #294434 0, #182820 50%, #101a15 100%);
+    }
+
+    main {
+      width: min(100%, 960px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 0 2px 10px;
+      color: #d3c28f;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .brand span:last-child {
+      color: #a7bc98;
+      font-size: 10px;
+      letter-spacing: 0.1em;
+    }
+
+    .game-frame {
+      overflow: hidden;
+      border: 3px solid #b18a4d;
+      border-radius: 12px;
+      background: #315b35;
+      box-shadow: 0 18px 50px #0008, 0 0 0 5px #17251e;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 9;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      touch-action: none;
+      outline: none;
+    }
+
+    .below-game {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 3px 0;
+      color: #b7c4a8;
+      font-size: 12px;
+    }
+
+    .below-game strong {
+      color: #e3c77d;
+    }
+
+    .touch-controls {
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      gap: 18px;
+      padding: 16px 3px 4px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .pad {
+      display: grid;
+      grid-template-columns: repeat(3, 54px);
+      grid-template-rows: repeat(2, 48px);
+      gap: 5px;
+    }
+
+    .pad button,
+    .action-buttons button {
+      border: 1px solid #b69a61;
+      background: linear-gradient(160deg, #3e6042, #20382c);
+      color: #f1e8ce;
+      box-shadow: 0 3px 0 #111b15, inset 0 1px 0 #ffffff20;
+      font: 800 17px/1 "Trebuchet MS", Arial, sans-serif;
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .pad button {
+      border-radius: 12px;
+    }
+
+    .pad button[data-key="w"] {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .pad button[data-key="a"] {
+      grid-column: 1;
+      grid-row: 2;
+    }
+
+    .pad button[data-key="s"] {
+      grid-column: 2;
+      grid-row: 2;
+    }
+
+    .pad button[data-key="d"] {
+      grid-column: 3;
+      grid-row: 2;
+    }
+
+    .action-buttons {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .action-buttons button {
+      min-width: 62px;
+      min-height: 62px;
+      border-radius: 50%;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+    }
+
+    .action-buttons .attack {
+      min-width: 76px;
+      min-height: 76px;
+      border-color: #e0bc68;
+      background: linear-gradient(150deg, #a54f3c, #6d3029);
+      color: #fff0c4;
+    }
+
+    button:active,
+    button.pressed {
+      transform: translateY(2px);
+      filter: brightness(1.25);
+      box-shadow: 0 1px 0 #111b15;
+    }
+
+    .status {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+
+    @media (hover: none), (pointer: coarse), (max-width: 700px) {
+      body {
+        padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom));
+      }
+
+      .touch-controls {
+        display: flex;
+      }
+
+      .below-game {
+        padding-top: 8px;
+        font-size: 10px;
+      }
+
+      .brand span:last-child {
+        display: none;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .pad {
+        grid-template-columns: repeat(3, 46px);
+        grid-template-rows: repeat(2, 42px);
+        gap: 4px;
+      }
+
+      .action-buttons {
+        gap: 7px;
+      }
+
+      .action-buttons button {
+        min-width: 54px;
+        min-height: 54px;
+      }
+
+      .action-buttons .attack {
+        min-width: 66px;
+        min-height: 66px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="brand">
+      <span>Crônicas da Mata</span>
+      <span>Uma aventura pixelada</span>
+    </div>
+    <div class="game-frame">
+      <canvas id="game" width="960" height="540" tabindex="0" aria-label="Jogo Guerreiro da Floresta"></canvas>
+    </div>
+    <div class="touch-controls" aria-label="Controles para celular">
+      <div class="pad">
+        <button type="button" data-key="w" aria-label="Mover para cima">▲</button>
+        <button type="button" data-key="a" aria-label="Mover para a esquerda">◀</button>
+        <button type="button" data-key="s" aria-label="Mover para baixo">▼</button>
+        <button type="button" data-key="d" aria-label="Mover para a direita">▶</button>
+      </div>
+      <div class="action-buttons">
+        <button type="button" data-action="dodge" aria-label="Esquivar">ESQUIVA</button>
+        <button class="attack" type="button" data-action="attack" aria-label="Atacar com a espada">ATACAR</button>
+      </div>
+    </div>
+    <div class="below-game">
+      <span><strong>WASD / setas</strong> mover · <strong>Espaço</strong> esquivar</span>
+      <span>Toque ou clique para atacar</span>
+    </div>
+    <p class="status" id="status" aria-live="polite"></p>
+  </main>
+  <script>
+    "use strict";
+
+    const WIDTH = 480;
+    const HEIGHT = 270;
+    const WORLD_WIDTH = 1440;
+    const WORLD_HEIGHT = 900;
+    const PLAYER_MAX_HEALTH = 100;
+    const PLAYER_BASE_DAMAGE = 20;
+    const ENEMIES_TO_WIN = 10;
+    const BOSS_MAX_HEALTH = 150;
+    const DODGE_DURATION = 0.24;
+    const DODGE_COOLDOWN = 1;
+    const LEVEL_TRANSITION_DURATION = 1.5;
+    const swordCatalog = [
+      { id: "practice", name: "Espada de treino", cost: 0, damage: PLAYER_BASE_DAMAGE, bladeColor: "#c5c6b7" },
+      { id: "bronze", name: "Espada de bronze", cost: 90, damage: 26, bladeColor: "#e5aa4b" },
+      { id: "steel", name: "Espada de aço", cost: 220, damage: 33, bladeColor: "#dce8f0" },
+      { id: "rune", name: "Lâmina rúnica", cost: 480, damage: 42, bladeColor: "#ad8cff" }
+    ];
+    const armorCatalog = [
+      { id: "cloth", name: "Armadura leve", cost: 0, defense: 0, color: "#3869a5", trimColor: "#83a9d8" },
+      { id: "leather", name: "Armadura de couro", cost: 80, defense: 0.1, color: "#795035", trimColor: "#d19a58" },
+      { id: "steel", name: "Armadura de placas", cost: 210, defense: 0.2, color: "#657786", trimColor: "#d5e0e5" },
+      { id: "guardian", name: "Armadura do guardião", cost: 450, defense: 0.3, color: "#773d58", trimColor: "#f0ca68" }
+    ];
+    const levelThemes = [
+      {
+        name: "Floresta",
+        ground: "#548d43",
+        groundAlt: "#5a9348",
+        groundDark: "#518841",
+        details: ["#477a3d", "#62984a", "#6ca34e", "#508443"],
+        flowers: ["#d7d16b", "#e5d77b", "#e7d77c", "#e9dc82"],
+        foliage: ["#183d2e", "#245238", "#2c6940", "#347b45"],
+        trunk: "#765334",
+        rock: "#777c67",
+        accent: "#d8b566",
+        boss: "GUARDIÃO DA MATA"
+      },
+      {
+        name: "Deserto",
+        ground: "#b88a4d",
+        groundAlt: "#c59a59",
+        groundDark: "#aa7c43",
+        details: ["#d8b56b", "#e0c27b", "#c79c58", "#dfb96e"],
+        flowers: ["#db7f43", "#efbd58", "#c96b43", "#f0d187"],
+        foliage: ["#527044", "#71834a", "#8e9952", "#a3a65b"],
+        trunk: "#8a623a",
+        rock: "#8f765c",
+        accent: "#f0c86c",
+        boss: "SENTINELA DAS DUNAS"
+      },
+      {
+        name: "Caverna",
+        ground: "#454b57",
+        groundAlt: "#505664",
+        groundDark: "#3d424e",
+        details: ["#687989", "#708d94", "#536b7d", "#8298a0"],
+        flowers: ["#64c1bd", "#7f9be0", "#84d0ca", "#a3b8eb"],
+        foliage: ["#46565f", "#576875", "#657b87", "#78909a"],
+        trunk: "#62606a",
+        rock: "#757c89",
+        accent: "#83d4d0",
+        boss: "COLOSSO ABISSAL"
+      },
+      {
+        name: "Castelo Sombrio",
+        ground: "#51404a",
+        groundAlt: "#5b4650",
+        groundDark: "#463841",
+        details: ["#806477", "#96748a", "#765c70", "#a27c91"],
+        flowers: ["#ce7896", "#d99bc0", "#b57dc8", "#e5a56e"],
+        foliage: ["#493947", "#604552", "#765161", "#89576b"],
+        trunk: "#68504e",
+        rock: "#82717c",
+        accent: "#d591b0",
+        boss: "CAVALEIRO ESPECTRAL"
+      },
+      {
+        name: "Território Vulcânico",
+        ground: "#673c32",
+        groundAlt: "#754437",
+        groundDark: "#59342e",
+        details: ["#c15d38", "#d27542", "#ad4933", "#e18b4d"],
+        flowers: ["#f4b447", "#ed7040", "#ffcb62", "#dd593b"],
+        foliage: ["#573b36", "#70443a", "#86503b", "#a45b37"],
+        trunk: "#70442f",
+        rock: "#75615a",
+        accent: "#ff9c4a",
+        boss: "TITÃ DO MAGMA"
+      }
+    ];
+    const bossVariants = [];
+    const levelEvents = [];
+
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d", { alpha: false });
+    const status = document.getElementById("status");
+    const keys = new Set();
+    const rng = Math.random;
+    const fxRng = Math.random;
+    let audioContext = null;
+    let previousTime = 0;
+    let cameraDrawX = (WORLD_WIDTH - WIDTH) / 2;
+    let cameraDrawY = (WORLD_HEIGHT - HEIGHT) / 2;
+    let cameraX = cameraDrawX;
+    let cameraY = cameraDrawY;
+    let lastPointer = { x: WIDTH / 2, y: HEIGHT / 2 };
+
+    const game = {
+      state: "menu",
+      menuMessage: "",
+      menuPage: "main",
+      menuReturnState: null,
+      shopCategory: "swords",
+      shopMessage: "",
+      coins: 0,
+      lastCoinsReward: 0,
+      inventory: {
+        ownedSwords: ["practice"],
+        ownedArmors: ["cloth"],
+        equippedSword: "practice",
+        equippedArmor: "cloth"
+      },
+      player: {
+        x: WORLD_WIDTH / 2,
+        y: WORLD_HEIGHT / 2,
+        health: PLAYER_MAX_HEALTH,
+        hurt: 0,
+        dodge: 0,
+        dodgeCooldown: 0,
+        dodgeDirection: { x: 1, y: 0 },
+        facing: { x: 1, y: 0 },
+        animation: 0,
+        moving: false,
+        attackTimer: 0,
+        attackFlash: 0
+      },
+      enemies: [],
+      boss: null,
+      level: 1,
+      levelGoal: ENEMIES_TO_WIN,
+      spawnedEnemies: 0,
+      levelEvent: null,
+      kills: 0,
+      wave: 1,
+      score: 0,
+      elapsed: 0,
+      lastScore: 0,
+      lastElapsed: 0,
+      spawnTimer: 1.3,
+      waveMessage: "",
+      waveMessageTimer: 0,
+      transitionTimer: 0,
+      particles: [],
+      shakeTimer: 0,
+      shakeStrength: 0
+    };
+
+    function resizeCanvas() {
+      const ratio = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+      canvas.width = WIDTH * 2 * ratio;
+      canvas.height = HEIGHT * 2 * ratio;
+      ctx.setTransform(2 * ratio, 0, 0, 2 * ratio, 0, 0);
+      ctx.imageSmoothingEnabled = false;
+    }
+
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    function seededRandom(seed) {
+      let value = seed >>> 0;
+      return () => {
+        value = (value * 1664525 + 1013904223) >>> 0;
+        return value / 4294967296;
+      };
+    }
+
+    function getLevelTheme(level) {
+      const themeIndex = (level - 1) % levelThemes.length;
+      const cycle = Math.floor((level - 1) / levelThemes.length);
+      const base = levelThemes[themeIndex];
+      const paletteShift = cycle % base.details.length;
+      return {
+        ...base,
+        name: cycle ? `${base.name} · CICLO ${cycle + 1}` : base.name,
+        details: base.details.map((_, index) => base.details[(index + paletteShift) % base.details.length]),
+        flowers: base.flowers.map((_, index) => base.flowers[(index + paletteShift) % base.flowers.length]),
+        variant: cycle,
+        biomeIndex: themeIndex
+      };
+    }
+
+    function registerLevelTheme(theme) {
+      const required = ["name", "ground", "groundAlt", "groundDark", "details", "flowers", "foliage", "trunk", "rock", "accent", "boss"];
+      if (!theme || typeof theme !== "object" || required.some((key) => !(key in theme))
+        || !Array.isArray(theme.details) || !theme.details.length
+        || !Array.isArray(theme.flowers) || !theme.flowers.length
+        || !Array.isArray(theme.foliage) || !theme.foliage.length) {
+        throw new TypeError("O tema precisa definir nome, paleta, decoração e chefão.");
+      }
+      levelThemes.push({ ...theme });
+    }
+
+    function registerBossVariant(variant) {
+      if (!variant || typeof variant.name !== "string" || !variant.name.trim()
+        || !["melee", "shockwave"].includes(variant.pattern)) {
+        throw new TypeError("A variante de chefão precisa de nome e padrão melee ou shockwave.");
+      }
+      bossVariants.push({ ...variant, name: variant.name.trim() });
+    }
+
+    function registerLevelEvent(event) {
+      if (!event || typeof event !== "object" || typeof event.name !== "string" || !event.name.trim()) {
+        throw new TypeError("O evento precisa de um nome.");
+      }
+      const numericKeys = ["minLevel", "interval", "enemyHealthMultiplier", "enemyDamageMultiplier", "enemySpeedMultiplier", "bossHealthMultiplier", "bossDamageMultiplier"];
+      for (const key of numericKeys) {
+        if (event[key] !== undefined && (!Number.isFinite(event[key]) || event[key] <= 0)) {
+          throw new TypeError(`O valor de ${key} precisa ser um número positivo.`);
+        }
+      }
+      levelEvents.push({
+        ...event,
+        name: event.name.trim(),
+        minLevel: Math.max(1, Math.floor(event.minLevel || 1)),
+        interval: Math.max(1, Math.floor(event.interval || 1))
+      });
+    }
+
+    window.registerLevelTheme = registerLevelTheme;
+    window.registerBossVariant = registerBossVariant;
+    window.registerLevelEvent = registerLevelEvent;
+
+    function getLevelEvent(level) {
+      return levelEvents
+        .filter((event) => level >= event.minLevel && (level - event.minLevel) % event.interval === 0)
+        .sort((a, b) => b.minLevel - a.minLevel)[0] || null;
+    }
+
+    function makeWorld(level, theme) {
+      const seed = level * 7919;
+      const treeRandom = seededRandom(seed + 12);
+      const rockRandom = seededRandom(seed + 43);
+      const detailRandom = seededRandom(seed + 24);
+      const flowerRandom = seededRandom(seed + 62);
+      const trees = [];
+      const rocks = [];
+      const details = [];
+      const flowers = [];
+      const baseTreeCount = [90, 24, 45, 70, 34][theme.biomeIndex % 5];
+      const treeCount = baseTreeCount + Math.min(35, theme.variant * 3);
+      const rockCount = 65 + Math.min(45, theme.variant * 4);
+      let attempts = 0;
+
+      while (trees.length < treeCount && attempts < 5000) {
+        attempts += 1;
+        const x = 28 + Math.floor(treeRandom() * (WORLD_WIDTH - 56));
+        const y = 28 + Math.floor(treeRandom() * (WORLD_HEIGHT - 56));
+        if (Math.hypot(x - WORLD_WIDTH / 2, y - WORLD_HEIGHT / 2) < 115) continue;
+        if (trees.some((tree) => Math.hypot(x - tree.x, y - tree.y) < 34)) continue;
+        trees.push({ x, y, size: 8 + Math.floor(treeRandom() * 6) });
+      }
+
+      while (rocks.length < rockCount) {
+        const x = 15 + Math.floor(rockRandom() * (WORLD_WIDTH - 30));
+        const y = 15 + Math.floor(rockRandom() * (WORLD_HEIGHT - 30));
+        if (Math.hypot(x - WORLD_WIDTH / 2, y - WORLD_HEIGHT / 2) < 100) continue;
+        rocks.push({ x, y, size: 2 + Math.floor(rockRandom() * 3) });
+      }
+
+      const detailColors = theme.details;
+      for (let index = 0; index < 650 + Math.min(300, theme.variant * 35); index += 1) {
+        details.push({
+          x: 4 + Math.floor(detailRandom() * (WORLD_WIDTH - 9)),
+          y: 4 + Math.floor(detailRandom() * (WORLD_HEIGHT - 9)),
+          color: detailColors[Math.floor(detailRandom() * detailColors.length)],
+          height: [1, 2, 3][Math.floor(detailRandom() * 3)]
+        });
+      }
+
+      const flowerColors = theme.flowers;
+      for (let index = 0; index < 120 + Math.min(80, theme.variant * 8); index += 1) {
+        flowers.push({
+          x: 8 + Math.floor(flowerRandom() * (WORLD_WIDTH - 16)),
+          y: 8 + Math.floor(flowerRandom() * (WORLD_HEIGHT - 16)),
+          color: flowerColors[Math.floor(flowerRandom() * flowerColors.length)]
+        });
+      }
+      return { trees, rocks, details, flowers, theme };
+    }
+
+    let currentTheme = getLevelTheme(1);
+    let world = makeWorld(1, currentTheme);
+
+    function rect(x, y, width, height, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(Math.round(x), Math.round(y), Math.max(0, width), Math.max(0, height));
+    }
+
+    function text(value, x, y, size, color, options = {}) {
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.font = `${options.bold ? "700 " : ""}${size}px "Trebuchet MS", Arial, sans-serif`;
+      ctx.textAlign = options.align || "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(value, x, y);
+      ctx.restore();
+    }
+
+    function panel(x, y, width, height) {
+      rect(x - 2, y + 3, width + 4, height + 4, "#14251d");
+      rect(x, y, width, height, "#b18a4d");
+      rect(x + 3, y + 3, width - 6, height - 6, "#263f30");
+    }
+
+    function formatTime(seconds) {
+      const whole = Math.max(0, Math.floor(seconds));
+      return `${String(Math.floor(whole / 60)).padStart(2, "0")}:${String(whole % 60).padStart(2, "0")}`;
+    }
+
+    function setStatus(message) {
+      status.textContent = message;
+    }
+
+    function getEquippedSword() {
+      return swordCatalog.find((item) => item.id === game.inventory.equippedSword) || swordCatalog[0];
+    }
+
+    function getEquippedArmor() {
+      return armorCatalog.find((item) => item.id === game.inventory.equippedArmor) || armorCatalog[0];
+    }
+
+    function purchaseEquipment(category, index) {
+      const catalog = category === "swords" ? swordCatalog : armorCatalog;
+      const ownedKey = category === "swords" ? "ownedSwords" : "ownedArmors";
+      const item = catalog[index];
+      if (!item) throw new RangeError("Equipamento da loja não encontrado.");
+      if (game.inventory[ownedKey].includes(item.id)) {
+        game.shopMessage = `${item.name} já está no inventário.`;
+        setStatus(game.shopMessage);
+        return false;
+      }
+      if (game.coins < item.cost) {
+        game.shopMessage = `Moedas insuficientes para ${item.name}.`;
+        setStatus(game.shopMessage);
+        return false;
+      }
+      game.coins -= item.cost;
+      game.inventory[ownedKey].push(item.id);
+      game.shopMessage = `${item.name} comprada! Equipe-a no inventário.`;
+      setStatus(`${game.shopMessage} Saldo: ${game.coins} moedas.`);
+      return true;
+    }
+
+    function equipEquipment(category, id) {
+      const catalog = category === "swords" ? swordCatalog : armorCatalog;
+      const ownedKey = category === "swords" ? "ownedSwords" : "ownedArmors";
+      const equippedKey = category === "swords" ? "equippedSword" : "equippedArmor";
+      const item = catalog.find((entry) => entry.id === id);
+      if (!item || !game.inventory[ownedKey].includes(id)) {
+        game.shopMessage = "Esse equipamento ainda não foi comprado.";
+        setStatus(game.shopMessage);
+        return false;
+      }
+      game.inventory[equippedKey] = id;
+      game.shopMessage = `${item.name} equipada.`;
+      setStatus(game.shopMessage);
+      return true;
+    }
+
+    function openMenu(returnState = null) {
+      game.menuPage = "main";
+      game.menuReturnState = returnState;
+      game.shopMessage = "";
+      game.state = "menu";
+      setStatus(returnState ? "Loja aberta. Seu nível concluído está aguardando." : "Menu aberto.");
+    }
+
+    function returnFromMenu() {
+      if (game.menuReturnState) {
+        game.state = game.menuReturnState;
+        game.menuReturnState = null;
+        game.menuPage = "main";
+        game.shopMessage = "";
+        return;
+      }
+      game.menuPage = "main";
+      game.shopMessage = "";
+    }
+
+    function playSound(frequency, duration = 0.07, type = "triangle") {
+      if (!audioContext) return;
+      const oscillator = audioContext.createOscillator();
+      const volume = audioContext.createGain();
+      const now = audioContext.currentTime;
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(frequency, now);
+      volume.gain.setValueAtTime(0.0001, now);
+      volume.gain.exponentialRampToValueAtTime(0.12, now + 0.008);
+      volume.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      oscillator.connect(volume);
+      volume.connect(audioContext.destination);
+      oscillator.start(now);
+      oscillator.stop(now + duration);
+    }
+
+    function activateAudio() {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (AudioContextClass && !audioContext) audioContext = new AudioContextClass();
+      if (audioContext && audioContext.state === "suspended") audioContext.resume();
+    }
+
+    function spawnParticles(x, y, colors, count = 7, speed = 65, gravity = 35) {
+      for (let index = 0; index < count; index += 1) {
+        const angle = fxRng() * Math.PI * 2;
+        const velocity = speed * (0.35 + fxRng() * 0.65);
+        const life = 0.16 + fxRng() * 0.18;
+        game.particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * velocity,
+          vy: Math.sin(angle) * velocity,
+          life,
+          maxLife: life,
+          color: colors[Math.floor(fxRng() * colors.length)],
+          size: 1 + fxRng() * 1.5,
+          gravity
+        });
+      }
+    }
+
+    function shake(strength, duration = 0.12) {
+      game.shakeTimer = Math.max(game.shakeTimer, duration);
+      game.shakeStrength = Math.max(game.shakeStrength, strength);
+    }
+
+    function isBlocked(x, y, radius) {
+      if (x < radius || x > WORLD_WIDTH - radius || y < radius || y > WORLD_HEIGHT - radius) {
+        return true;
+      }
+      for (const tree of world.trees) {
+        const trunkY = tree.y + tree.size + 5;
+        if (Math.abs(x - tree.x) > radius + 8 || Math.abs(y - trunkY) > radius + 8) continue;
+        const obstacleRadius = radius + 4;
+        if ((x - tree.x) ** 2 + (y - trunkY) ** 2 < obstacleRadius ** 2) return true;
+      }
+      for (const rock of world.rocks) {
+        const obstacleRadius = radius + rock.size;
+        if ((x - rock.x) ** 2 + (y - rock.y) ** 2 < obstacleRadius ** 2) return true;
+      }
+      return false;
+    }
+
+    function moveActor(x, y, dx, dy, radius) {
+      const nextX = Math.min(WORLD_WIDTH - radius, Math.max(radius, x + dx));
+      const nextY = Math.min(WORLD_HEIGHT - radius, Math.max(radius, y + dy));
+      if (!isBlocked(nextX, y, radius)) x = nextX;
+      if (!isBlocked(x, nextY, radius)) y = nextY;
+      return { x, y };
+    }
+
+    function updateCamera(dt) {
+      const targetX = Math.min(WORLD_WIDTH - WIDTH, Math.max(0, game.player.x - WIDTH / 2));
+      const targetY = Math.min(WORLD_HEIGHT - HEIGHT, Math.max(0, game.player.y - HEIGHT / 2));
+      const follow = Math.min(1, dt * 7);
+      cameraX += (targetX - cameraX) * follow;
+      cameraY += (targetY - cameraY) * follow;
+    }
+
+    function randomSpawnPosition(margin) {
+      const left = Math.max(18, Math.floor(cameraX) - margin);
+      const right = Math.min(WORLD_WIDTH - 18, Math.floor(cameraX + WIDTH) + margin);
+      const top = Math.max(18, Math.floor(cameraY) - margin);
+      const bottom = Math.min(WORLD_HEIGHT - 18, Math.floor(cameraY + HEIGHT) + margin);
+      for (let attempt = 0; attempt < 32; attempt += 1) {
+        const side = Math.floor(rng() * 4);
+        let x;
+        let y;
+        if (side === 0 || side === 1) {
+          x = left + Math.floor(rng() * (right - left + 1));
+          y = side === 0 ? top : bottom;
+        } else {
+          x = side === 2 ? left : right;
+          y = top + Math.floor(rng() * (bottom - top + 1));
+        }
+        if (!isBlocked(x, y, 10)) return { x, y };
+      }
+      return { x: WORLD_WIDTH / 2, y: WORLD_HEIGHT / 2 };
+    }
+
+    const profiles = {
+      scout: {
+        health: 35, speed: 38, damage: 8, engage: 17, reach: 27,
+        windup: 0.1, duration: 0.38, cooldownMin: 0.9, cooldownMax: 1.25,
+        score: 140, color: "#397b55"
+      },
+      raider: {
+        health: 50, speed: 25, damage: 10, engage: 21, reach: 32,
+        windup: 0.15, duration: 0.5, cooldownMin: 1.3, cooldownMax: 1.8,
+        score: 100, color: "#8b3e31"
+      },
+      brute: {
+        health: 85, speed: 16, damage: 15, engage: 27, reach: 38,
+        windup: 0.28, duration: 0.78, cooldownMin: 1.8, cooldownMax: 2.4,
+        score: 180, color: "#70504b"
+      }
+    };
+
+    function registerEnemyProfile(name, profile) {
+      if (typeof name !== "string" || !name.trim() || profiles[name]) {
+        throw new TypeError("O inimigo precisa de um nome novo.");
+      }
+      const numericKeys = ["health", "speed", "damage", "engage", "reach", "windup", "duration", "cooldownMin", "cooldownMax", "score"];
+      if (!profile || typeof profile !== "object"
+        || numericKeys.some((key) => !Number.isFinite(profile[key]) || profile[key] <= 0)) {
+        throw new TypeError("O perfil do inimigo precisa definir atributos numéricos positivos.");
+      }
+      profiles[name] = { ...profile };
+    }
+
+    window.registerEnemyProfile = registerEnemyProfile;
+
+    function spawnEnemy() {
+      const position = randomSpawnPosition(24);
+      const waveTwo = game.kills >= Math.ceil(game.levelGoal / 2);
+      const roll = rng();
+      const advancedMix = game.level >= 4;
+      const standardKinds = ["raider", "scout", "brute"];
+      const registeredKinds = Object.keys(profiles).filter((kind) => !standardKinds.includes(kind));
+      const kind = advancedMix && registeredKinds.length && rng() < 0.3
+        ? registeredKinds[Math.floor(rng() * registeredKinds.length)]
+        : advancedMix
+          ? (roll < 0.34 ? "raider" : roll < 0.66 ? "scout" : "brute")
+          : waveTwo
+            ? (roll < 0.42 ? "raider" : roll < 0.65 ? "scout" : "brute")
+            : (roll < 0.62 ? "raider" : roll < 0.94 ? "scout" : "brute");
+      const profile = profiles[kind];
+      const levelScale = game.level - 1;
+      const healthScale = Math.min(2.4, 1 + levelScale * 0.12);
+      const damageScale = Math.min(1.7, 1 + levelScale * 0.035);
+      const speedScale = Math.min(1.3, 1 + levelScale * 0.025);
+      const event = game.levelEvent || {};
+      const health = Math.round(profile.health * healthScale * (waveTwo ? 1.12 : 1) * (event.enemyHealthMultiplier || 1));
+      const elite = game.level >= 5 && rng() < Math.min(0.35, 0.08 + levelScale * 0.015);
+      const eliteScale = elite ? 1.25 : 1;
+      game.enemies.push({
+        ...position,
+        health: Math.round(health * eliteScale),
+        maxHealth: Math.round(health * eliteScale),
+        speed: profile.speed * speedScale * (waveTwo ? 1.04 : 1) * (elite ? 1.08 : 1) * (event.enemySpeedMultiplier || 1),
+        damage: Math.round(profile.damage * damageScale * (waveTwo ? 1.08 : 1) * (elite ? 1.1 : 1) * (event.enemyDamageMultiplier || 1)),
+        kind,
+        color: profile.color,
+        score: Math.round(profile.score * (elite ? 1.5 : 1)),
+        engage: profile.engage,
+        reach: profile.reach,
+        windup: Math.max(profile.windup * 0.68, profile.windup - levelScale * 0.006),
+        duration: profile.duration,
+        cooldownMin: Math.max(profile.cooldownMin * 0.68, profile.cooldownMin - levelScale * 0.018),
+        cooldownMax: Math.max(profile.cooldownMax * 0.68, profile.cooldownMax - levelScale * 0.018),
+        attackTimer: 1,
+        attackAnimation: -1,
+        attackHitDone: false,
+        attackDirection: { x: 1, y: 0 },
+        animation: 0,
+        moving: false,
+        hurt: 0,
+        elite
+      });
+      game.spawnedEnemies += 1;
+    }
+
+    function spawnBoss() {
+      const position = randomSpawnPosition(28);
+      const levelScale = game.level - 1;
+      const healthScale = Math.min(3.2, 1 + levelScale * 0.18);
+      const damageScale = Math.min(1.5, 1 + levelScale * 0.035);
+      const event = game.levelEvent || {};
+      const variant = bossVariants.length ? bossVariants[(game.level - 1) % bossVariants.length] : null;
+      const health = Math.round(BOSS_MAX_HEALTH * healthScale * (event.bossHealthMultiplier || 1));
+      game.boss = {
+        ...position,
+        health,
+        maxHealth: health,
+        speed: 17 * Math.min(1.35, 1 + levelScale * 0.025),
+        baseSpeed: 17 * Math.min(1.35, 1 + levelScale * 0.025),
+        damage: Math.round(20 * damageScale * (event.bossDamageMultiplier || 1)),
+        baseDamage: Math.round(20 * damageScale * (event.bossDamageMultiplier || 1)),
+        score: Math.round(1500 * (1 + Math.min(2, levelScale * 0.08))),
+        name: variant ? variant.name : currentTheme.boss,
+        variantPattern: variant ? variant.pattern : null,
+        level: game.level,
+        engage: 38,
+        reach: 46,
+        windup: Math.max(0.24, 0.42 - levelScale * 0.008),
+        duration: Math.max(0.62, 0.92 - levelScale * 0.01),
+        cooldownMin: Math.max(1.05, 2.1 - levelScale * 0.035),
+        cooldownMax: Math.max(1.05, 2.1 - levelScale * 0.035),
+        attackTimer: 1.2,
+        attackAnimation: -1,
+        attackHitDone: false,
+        attackDirection: { x: 1, y: 0 },
+        attackPattern: "melee",
+        phase: 1,
+        animation: 0,
+        moving: false,
+        hurt: 0,
+        isBoss: true
+      };
+    }
+
+    function loadLevel(level, showTransition = true) {
+      game.level = level;
+      game.levelGoal = ENEMIES_TO_WIN + Math.min(6, Math.floor((level - 1) / 2));
+      game.menuPage = "main";
+      game.menuReturnState = null;
+      game.spawnedEnemies = 0;
+      game.levelEvent = getLevelEvent(level);
+      currentTheme = getLevelTheme(level);
+      world = makeWorld(level, currentTheme);
+      game.enemies = [];
+      game.boss = null;
+      game.kills = 0;
+      game.wave = 1;
+      game.spawnTimer = 1.3;
+      game.waveMessage = "";
+      game.waveMessageTimer = 0;
+      game.particles = [];
+      game.player.x = WORLD_WIDTH / 2;
+      game.player.y = WORLD_HEIGHT / 2;
+      game.player.health = PLAYER_MAX_HEALTH;
+      game.player.hurt = 0;
+      game.player.dodge = 0;
+      game.player.dodgeCooldown = 0;
+      game.player.attackTimer = 0;
+      game.player.attackFlash = 0;
+      cameraX = (WORLD_WIDTH - WIDTH) / 2;
+      cameraY = (WORLD_HEIGHT - HEIGHT) / 2;
+      cameraDrawX = cameraX;
+      cameraDrawY = cameraY;
+      game.transitionTimer = showTransition ? LEVEL_TRANSITION_DURATION : 0;
+      game.state = showTransition ? "transition" : "playing";
+      if (showTransition) {
+        const eventText = game.levelEvent ? ` Evento especial: ${game.levelEvent.name}.` : "";
+        setStatus(`Nível ${game.level}: ${currentTheme.name}.${eventText} Prepare-se para a próxima fase.`);
+      }
+    }
+
+    function startGame() {
+      activateAudio();
+      game.menuMessage = "";
+      game.menuPage = "main";
+      game.menuReturnState = null;
+      game.shopMessage = "";
+      game.player.health = PLAYER_MAX_HEALTH;
+      game.player.facing = { x: 1, y: 0 };
+      game.score = 0;
+      game.elapsed = 0;
+      game.shakeTimer = 0;
+      game.shakeStrength = 0;
+      loadLevel(1, false);
+      keys.clear();
+      setStatus(`Partida iniciada. Nível 1: ${currentTheme.name}.`);
+    }
+
+    function startDodge() {
+      if (game.state !== "playing" || game.player.dodge > 0 || game.player.dodgeCooldown > 0) return;
+      let dx = Number(keys.has("d") || keys.has("arrowright")) - Number(keys.has("a") || keys.has("arrowleft"));
+      let dy = Number(keys.has("s") || keys.has("arrowdown")) - Number(keys.has("w") || keys.has("arrowup"));
+      if (!dx && !dy) {
+        dx = game.player.facing.x;
+        dy = game.player.facing.y;
+      }
+      const length = Math.max(0.001, Math.hypot(dx, dy));
+      game.player.dodgeDirection = { x: dx / length, y: dy / length };
+      game.player.dodge = DODGE_DURATION;
+      game.player.dodgeCooldown = DODGE_COOLDOWN;
+      spawnParticles(game.player.x, game.player.y + 10, ["#b8c5a1", "#d5d9c2", "#89a77c"], 8, 42, 12);
+      playSound(430, 0.08);
+    }
+
+    function nearestFacingTarget() {
+      const target = game.boss ? [game.boss, ...game.enemies] : game.enemies;
+      let chosen = null;
+      let chosenDistance = Infinity;
+      for (const enemy of target) {
+        const dx = enemy.x - game.player.x;
+        const dy = enemy.y - game.player.y;
+        const distance = Math.hypot(dx, dy);
+        if (distance > 100) continue;
+        const dot = (dx * game.player.facing.x + dy * game.player.facing.y) / Math.max(0.001, distance);
+        if (dot > 0.25 && distance < chosenDistance) {
+          chosen = enemy;
+          chosenDistance = distance;
+        }
+      }
+      if (chosen) return { x: chosen.x, y: chosen.y };
+      return {
+        x: game.player.x + game.player.facing.x * 32,
+        y: game.player.y + game.player.facing.y * 32
+      };
+    }
+
+    function attack(targetX, targetY) {
+      if (game.state !== "playing" || game.player.attackTimer > 0 || game.player.dodge > 0) return;
+      const dx = targetX - game.player.x;
+      const dy = targetY - game.player.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance > 0) game.player.facing = { x: dx / distance, y: dy / distance };
+      game.player.attackTimer = 0.34;
+      game.player.attackFlash = 0.17;
+      const targets = game.boss ? [...game.enemies, game.boss] : game.enemies;
+      const candidates = [];
+      for (const enemy of targets) {
+        const relX = enemy.x - game.player.x;
+        const relY = enemy.y - game.player.y;
+        const along = relX * game.player.facing.x + relY * game.player.facing.y;
+        const across = Math.abs(relX * game.player.facing.y - relY * game.player.facing.x);
+        const reach = enemy.isBoss ? 42 : 32;
+        const width = enemy.isBoss ? 18 : 12;
+        if (along >= 5 && along <= reach && across <= width) candidates.push({ enemy, along });
+      }
+      candidates.sort((a, b) => a.along - b.along);
+      if (!candidates.length) return;
+
+      const target = candidates[0].enemy;
+      target.health -= getEquippedSword().damage;
+      target.hurt = 0.15;
+      spawnParticles(target.x, target.y - 5, ["#fff2b6", "#dce8e8", "#d8b566"], target.isBoss ? 8 : 5, 85, 8);
+      const knock = target.isBoss ? 3 : 8;
+      Object.assign(target, moveActor(target.x, target.y, game.player.facing.x * knock, game.player.facing.y * knock, 10));
+      shake(target.isBoss ? 4 : 2, 0.1);
+      playSound(620, 0.055);
+
+      if (target.health > 0) return;
+      game.score += target.score;
+      spawnParticles(target.x, target.y, ["#9dc776", "#e7d77c", "#e8d5a5"], 14, 105, 28);
+      if (target.isBoss) {
+        game.boss = null;
+        game.state = "levelComplete";
+        game.lastCoinsReward = 40 + game.level * 10;
+        game.coins += game.lastCoinsReward;
+        game.lastScore = game.score;
+        game.lastElapsed = game.elapsed;
+        playSound(105, 0.2, "sawtooth");
+        setStatus(`Nível ${game.level} concluído: ${currentTheme.name}. Você recebeu ${game.lastCoinsReward} moedas.`);
+        return;
+      }
+
+      game.enemies = game.enemies.filter((enemy) => enemy !== target);
+      game.kills += 1;
+      playSound(790, 0.12);
+      if (game.kills === Math.ceil(game.levelGoal / 2)) {
+        game.wave = 2;
+        game.waveMessage = "OS INIMIGOS FICARAM MAIS FORTES!";
+        game.waveMessageTimer = 2.2;
+        setStatus(`Nível ${game.level}: nova onda de inimigos.`);
+      }
+      if (game.kills >= game.levelGoal) {
+        game.wave = 3;
+        game.enemies = [];
+        spawnBoss();
+        game.waveMessage = `${currentTheme.boss} SURGIU!`;
+        game.waveMessageTimer = 3;
+        setStatus(`${currentTheme.boss} apareceu.`);
+      }
+    }
+
+    function damagePlayer(damage) {
+      if (game.player.dodge > 0) return;
+      damage = Math.max(1, Math.round(damage * (1 - getEquippedArmor().defense)));
+      game.player.health = Math.max(0, game.player.health - damage);
+      game.player.hurt = 0.22;
+      spawnParticles(game.player.x, game.player.y - 4, ["#e45b4e", "#f0d187", "#fff0c4"], 6, 68, 12);
+      shake(4, 0.16);
+      playSound(180, 0.09, "square");
+      if (game.player.health === 0) {
+        game.lastScore = game.score;
+        game.lastElapsed = game.elapsed;
+        game.state = "defeat";
+        game.enemies = [];
+        game.boss = null;
+        game.player.dodge = 0;
+        setStatus(`Você foi derrotado. Pontuação ${game.lastScore}. Tempo ${formatTime(game.lastElapsed)}.`);
+      }
+    }
+
+    function updateEnemy(enemy, dt, towardX, towardY, distance) {
+      enemy.attackTimer = Math.max(0, enemy.attackTimer - dt);
+      enemy.animation += dt * (enemy.moving ? 8.5 : 2.4);
+      enemy.moving = false;
+      if (enemy.attackAnimation >= 0) {
+        enemy.attackAnimation += dt;
+        const impact = enemy.windup + (enemy.duration - enemy.windup) * 0.45;
+        if (enemy.attackAnimation >= impact && !enemy.attackHitDone) {
+          const toPlayerLength = Math.max(0.001, Math.hypot(towardX, towardY));
+          const dot = (towardX / toPlayerLength) * enemy.attackDirection.x
+            + (towardY / toPlayerLength) * enemy.attackDirection.y;
+          if (game.player.dodge <= 0 && toPlayerLength <= enemy.reach && dot >= 0.25 && rng() < 0.58) {
+            damagePlayer(enemy.damage);
+          }
+          enemy.attackHitDone = true;
+        }
+        if (enemy.attackAnimation >= enemy.duration) {
+          enemy.attackAnimation = -1;
+          enemy.attackHitDone = false;
+        }
+        return;
+      }
+      if (distance <= enemy.engage && enemy.attackTimer <= 0) {
+        enemy.attackDirection = { x: towardX / distance, y: towardY / distance };
+        enemy.attackAnimation = 0;
+        enemy.attackHitDone = false;
+        enemy.attackTimer = enemy.cooldownMin + rng() * (enemy.cooldownMax - enemy.cooldownMin);
+        return;
+      }
+      if (distance > enemy.engage) {
+        const previousX = enemy.x;
+        const previousY = enemy.y;
+        const next = moveActor(
+          enemy.x,
+          enemy.y,
+          (towardX / distance) * enemy.speed * dt,
+          (towardY / distance) * enemy.speed * dt,
+          8
+        );
+        enemy.x = next.x;
+        enemy.y = next.y;
+        enemy.moving = enemy.x !== previousX || enemy.y !== previousY;
+      }
+    }
+
+    function updateBoss(boss, dt, towardX, towardY, distance) {
+      const healthRatio = boss.health / boss.maxHealth;
+      const nextPhase = healthRatio <= 0.3 ? 3 : healthRatio <= 0.65 ? 2 : 1;
+      if (nextPhase !== boss.phase) {
+        boss.phase = nextPhase;
+        game.waveMessage = nextPhase === 3 ? "O CHEFÃO ESTÁ FURIOSO!" : "O CHEFÃO MUDOU DE PADRÃO!";
+        game.waveMessageTimer = 1.8;
+        playSound(nextPhase === 3 ? 155 : 230, 0.12, "sawtooth");
+      }
+      boss.speed = boss.baseSpeed * (1 + (boss.phase - 1) * 0.12);
+      boss.damage = Math.round(boss.baseDamage * (1 + (boss.phase - 1) * 0.12));
+      boss.attackTimer = Math.max(0, boss.attackTimer - dt);
+      boss.animation += dt * (boss.moving ? 8 : 2.4);
+      boss.moving = false;
+      if (boss.attackAnimation >= 0) {
+        boss.attackAnimation += dt;
+        const impact = boss.windup + (boss.duration - boss.windup) * 0.45;
+        if (boss.attackAnimation >= impact && !boss.attackHitDone) {
+          const length = Math.max(0.001, Math.hypot(towardX, towardY));
+          const dot = (towardX / length) * boss.attackDirection.x
+            + (towardY / length) * boss.attackDirection.y;
+          const shockwave = boss.attackPattern === "shockwave";
+          const inRange = shockwave ? length <= 92 + Math.min(28, boss.level * 2) : length <= boss.reach && dot >= 0.35;
+          if (game.player.dodge <= 0 && inRange && rng() < (shockwave ? 0.72 : 0.58)) {
+            damagePlayer(boss.damage);
+          }
+          boss.attackHitDone = true;
+        }
+        if (boss.attackAnimation >= boss.duration) {
+          boss.attackAnimation = -1;
+          boss.attackHitDone = false;
+        }
+        return;
+      }
+      if (distance <= boss.engage && boss.attackTimer <= 0) {
+        boss.attackDirection = { x: towardX / distance, y: towardY / distance };
+        boss.attackPattern = boss.variantPattern
+          || (boss.level >= 3 && rng() < (boss.phase === 3 ? 0.62 : 0.38) ? "shockwave" : "melee");
+        boss.attackAnimation = 0;
+        boss.attackHitDone = false;
+        boss.attackTimer = Math.max(0.75, boss.cooldownMin / (1 + (boss.phase - 1) * 0.12));
+        return;
+      }
+      if (distance > boss.engage) {
+        const next = moveActor(
+          boss.x,
+          boss.y,
+          (towardX / distance) * boss.speed * dt,
+          (towardY / distance) * boss.speed * dt,
+          14
+        );
+        boss.moving = next.x !== boss.x || next.y !== boss.y;
+        boss.x = next.x;
+        boss.y = next.y;
+      }
+    }
+
+    function update(dt) {
+      const player = game.player;
+      player.attackTimer = Math.max(0, player.attackTimer - dt);
+      player.attackFlash = Math.max(0, player.attackFlash - dt);
+      player.hurt = Math.max(0, player.hurt - dt);
+      player.dodge = Math.max(0, player.dodge - dt);
+      player.dodgeCooldown = Math.max(0, player.dodgeCooldown - dt);
+      game.waveMessageTimer = Math.max(0, game.waveMessageTimer - dt);
+      game.shakeTimer = Math.max(0, game.shakeTimer - dt);
+      if (!game.shakeTimer) game.shakeStrength = 0;
+
+      for (const particle of game.particles) {
+        particle.life -= dt;
+        particle.vy += particle.gravity * dt;
+        particle.x += particle.vx * dt;
+        particle.y += particle.vy * dt;
+      }
+      game.particles = game.particles.filter((particle) => particle.life > 0);
+      if (game.state === "transition") {
+        game.transitionTimer = Math.max(0, game.transitionTimer - dt);
+        if (game.transitionTimer === 0) game.state = "playing";
+        return;
+      }
+      if (game.state !== "playing") return;
+
+      game.elapsed += dt;
+      let dx;
+      let dy;
+      let speed;
+      if (player.dodge > 0) {
+        dx = player.dodgeDirection.x;
+        dy = player.dodgeDirection.y;
+        speed = 270;
+      } else {
+        dx = Number(keys.has("d") || keys.has("arrowright")) - Number(keys.has("a") || keys.has("arrowleft"));
+        dy = Number(keys.has("s") || keys.has("arrowdown")) - Number(keys.has("w") || keys.has("arrowup"));
+        speed = 78;
+      }
+
+      player.moving = false;
+      if (dx || dy) {
+        const length = Math.hypot(dx, dy);
+        dx /= length;
+        dy /= length;
+        const previousX = player.x;
+        const previousY = player.y;
+        const next = moveActor(player.x, player.y, dx * speed * dt, dy * speed * dt, 9);
+        player.x = next.x;
+        player.y = next.y;
+        player.moving = player.x !== previousX || player.y !== previousY;
+        if (player.moving) {
+          player.animation += dt * (player.dodge > 0 ? 16 : 10.5);
+          if (player.dodge > 0) player.facing = { ...player.dodgeDirection };
+          else if (player.attackFlash <= 0) player.facing = { x: dx, y: dy };
+        }
+      }
+
+      updateCamera(dt);
+      game.spawnTimer -= dt;
+      const enemyLimit = Math.min(7, 4 + Math.floor((game.level - 1) / 3));
+      if (game.spawnedEnemies < game.levelGoal && game.spawnTimer <= 0 && game.enemies.length < enemyLimit) {
+        spawnEnemy();
+        const levelPace = Math.min(0.55, (game.level - 1) * 0.025);
+        game.spawnTimer = game.wave === 1
+          ? Math.max(1.15, 2.4 - levelPace) + rng() * 1.1
+          : Math.max(0.9, 1.7 - levelPace) + rng() * 0.8;
+      }
+
+      const activeEnemies = game.boss ? [...game.enemies, game.boss] : [...game.enemies];
+      for (const enemy of activeEnemies) {
+        enemy.hurt = Math.max(0, enemy.hurt - dt);
+        const towardX = player.x - enemy.x;
+        const towardY = player.y - enemy.y;
+        const distance = Math.max(0.001, Math.hypot(towardX, towardY));
+        if (enemy.isBoss) updateBoss(enemy, dt, towardX, towardY, distance);
+        else updateEnemy(enemy, dt, towardX, towardY, distance);
+        if (player.health <= 0) break;
+      }
+    }
+
+    function drawGround() {
+      rect(0, 0, WIDTH, HEIGHT, world.theme.ground);
+      const startX = Math.floor(cameraDrawX / 16) * 16;
+      const startY = Math.floor(cameraDrawY / 12) * 12;
+      for (let row = startY; row < cameraDrawY + HEIGHT + 12; row += 12) {
+        for (let col = startX + ((Math.floor(row / 12) % 2) * 8); col < cameraDrawX + WIDTH + 16; col += 16) {
+          const shade = (Math.floor(col / 16) + Math.floor(row / 12)) % 3
+            ? world.theme.groundAlt : world.theme.groundDark;
+          rect(col - cameraDrawX, row - cameraDrawY, 8, 5, shade);
+        }
+      }
+      for (const detail of world.details) {
+        const x = detail.x - cameraDrawX;
+        const y = detail.y - cameraDrawY;
+        if (x < -3 || x > WIDTH + 3 || y < -3 || y > HEIGHT + 3) continue;
+        rect(x, y, 1, detail.height, detail.color);
+        if (detail.height > 1) {
+          rect(x - 1, y + 1, 1, 1, "#477a3d");
+          rect(x + 1, y + 1, 1, 1, "#6ca34e");
+        }
+      }
+      for (const rock of world.rocks) {
+        if (rock.x < cameraX - 8 || rock.x > cameraX + WIDTH + 8
+          || rock.y < cameraY - 8 || rock.y > cameraY + HEIGHT + 8) continue;
+        const x = rock.x - cameraDrawX;
+        const y = rock.y - cameraDrawY;
+        rect(x - rock.size, y + 2, rock.size * 2 + 1, 2, world.theme.groundDark);
+        rect(x - rock.size, y, rock.size * 2, 3, world.theme.rock);
+        rect(x - rock.size + 1, y - 1, rock.size * 2 - 2, 3, world.theme.rock);
+        rect(x - rock.size + 2, y - 1, Math.max(1, rock.size - 1), 1, world.theme.accent);
+      }
+      for (const flower of world.flowers) {
+        const x = flower.x - cameraDrawX;
+        const y = flower.y - cameraDrawY;
+        if (x < -4 || x > WIDTH + 4 || y < -4 || y > HEIGHT + 4) continue;
+        rect(x, y, 2, 2, flower.color);
+        rect(x - 2, y + 2, 2, 2, "#397441");
+        rect(x + 2, y + 2, 2, 2, "#397441");
+      }
+      const trees = world.trees
+        .filter((tree) => tree.x >= cameraX - 16 && tree.x <= cameraX + WIDTH + 16
+          && tree.y >= cameraY - 24 && tree.y <= cameraY + HEIGHT + 24)
+        .sort((a, b) => a.y - b.y);
+      for (const tree of trees) drawTree(tree);
+    }
+
+    function drawTree(tree) {
+      const x = Math.round(tree.x - cameraDrawX);
+      const y = Math.round(tree.y - cameraDrawY);
+      const size = tree.size;
+      rect(x - size - 2, y + 20, size * 2 + 4, 3, world.theme.groundDark);
+      if (world.theme.biomeIndex === 1) {
+        rect(x - 3, y - 2, 6, size + 17, world.theme.foliage[1]);
+        rect(x - 2, y - 2, 2, size + 15, world.theme.accent);
+        rect(x - 9, y + 5, 6, 3, world.theme.foliage[1]);
+        rect(x - 9, y - 1, 3, 9, world.theme.foliage[1]);
+        rect(x + 3, y + 9, 6, 3, world.theme.foliage[1]);
+        rect(x + 6, y + 4, 3, 9, world.theme.foliage[1]);
+        return;
+      }
+      if (world.theme.biomeIndex === 2) {
+        for (let layer = 0; layer < 4; layer += 1) {
+          const half = Math.max(2, size - layer * 2);
+          rect(x - half, y + 18 - layer * 5, half * 2, 5, world.theme.foliage[layer]);
+        }
+        rect(x - 1, y + 1, 2, 4, world.theme.accent);
+        return;
+      }
+      if (world.theme.biomeIndex === 3) {
+        rect(x - size, y + 2, size * 2, 19, world.theme.foliage[1]);
+        rect(x - size + 2, y + 4, 3, 15, world.theme.rock);
+        rect(x + size - 5, y + 4, 3, 15, world.theme.rock);
+        rect(x - size - 1, y, size * 2 + 2, 4, world.theme.foliage[3]);
+        rect(x - 2, y + 7, 4, 7, world.theme.groundDark);
+        return;
+      }
+      if (world.theme.biomeIndex === 4) {
+        for (let layer = 0; layer < 4; layer += 1) {
+          const half = Math.max(2, size - layer * 2);
+          rect(x - half, y + 18 - layer * 5, half * 2, 5, world.theme.foliage[layer]);
+        }
+        rect(x - 1, y + 7, 2, 7, world.theme.accent);
+        return;
+      }
+      rect(x - 2, y + size + 9, 5, 2, world.theme.trunk);
+      rect(x - 2, y + size, 5, 9, world.theme.trunk);
+      rect(x - 1, y + size + 1, 1, 6, world.theme.accent);
+      const layers = world.theme.foliage;
+      layers.forEach((color, layer) => {
+        const half = Math.max(3, size - (3 - layer) * 2);
+        const top = y + layer * 4;
+        rect(x - half - 1, top, half * 2 + 2, 5, "#17382c");
+        rect(x - half, top, half * 2, 4, color);
+        rect(x - half + 2, top + 1, 2, 2, world.theme.accent);
+      });
+      rect(x - 1, y + 5, 2, 2, world.theme.accent);
+      rect(x + 2, y + 13, 2, 2, world.theme.groundAlt);
+    }
+
+    function drawSword(x, y, direction, color) {
+      const dx = direction.x;
+      const dy = direction.y;
+      const px = -dy;
+      const py = dx;
+      const gripStart = { x: x + dx * 2.5, y: y + dy * 2.5 };
+      const gripEnd = { x: x + dx * 8, y: y + dy * 8 };
+      const guard = { x: x + dx * 8.5, y: y + dy * 8.5 };
+      const base = { x: x + dx * 10, y: y + dy * 10 };
+      const mid = { x: x + dx * 19, y: y + dy * 19 };
+      const tip = { x: x + dx * 29, y: y + dy * 29 };
+      ctx.lineCap = "square";
+      ctx.strokeStyle = "#29251f";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(gripStart.x, gripStart.y);
+      ctx.lineTo(gripEnd.x, gripEnd.y);
+      ctx.stroke();
+      ctx.strokeStyle = "#815332";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(gripStart.x, gripStart.y);
+      ctx.lineTo(gripEnd.x, gripEnd.y);
+      ctx.stroke();
+      for (const distance of [4, 6]) {
+        const wx = x + dx * distance;
+        const wy = y + dy * distance;
+        ctx.strokeStyle = "#d0a15a";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(wx - px * 1.5, wy - py * 1.5);
+        ctx.lineTo(wx + px * 1.5, wy + py * 1.5);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = "#403128";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(guard.x - px * 5, guard.y - py * 5);
+      ctx.lineTo(guard.x + px * 5, guard.y + py * 5);
+      ctx.stroke();
+      ctx.strokeStyle = "#d8b566";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(guard.x - px * 5, guard.y - py * 5);
+      ctx.lineTo(guard.x + px * 5, guard.y + py * 5);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(base.x + px * 2.8, base.y + py * 2.8);
+      ctx.lineTo(mid.x + px * 1.8, mid.y + py * 1.8);
+      ctx.lineTo(tip.x, tip.y);
+      ctx.lineTo(mid.x - px * 1.8, mid.y - py * 1.8);
+      ctx.lineTo(base.x - px * 2.8, base.y - py * 2.8);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.strokeStyle = "#3d4c55";
+      ctx.lineWidth = 1;
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(base.x + px * 0.8, base.y + py * 0.8);
+      ctx.lineTo(tip.x, tip.y);
+      ctx.stroke();
+      rect(gripStart.x - 1.5, gripStart.y - 1.5, 3, 3, "#d8b566");
+    }
+
+    function drawPerson(actor, x, y, options = {}) {
+      const enemy = options.enemy || false;
+      const kind = actor.kind || "raider";
+      let aim = enemy && actor.attackAnimation >= 0
+        ? actor.attackDirection
+        : enemy
+          ? { x: game.player.x - actor.x, y: game.player.y - actor.y }
+          : game.player.facing;
+      const aimLength = Math.max(0.001, Math.hypot(aim.x, aim.y));
+      aim = { x: aim.x / aimLength, y: aim.y / aimLength };
+      let angle = Math.atan2(aim.y, aim.x);
+      let crouch = 0;
+      let lunge = 0;
+      if (enemy && actor.attackAnimation >= 0) {
+        const swingEnd = actor.windup + (actor.duration - actor.windup) * 0.75;
+        if (actor.attackAnimation < actor.windup) {
+          const windup = actor.attackAnimation / Math.max(0.001, actor.windup);
+          crouch = windup;
+          angle -= 0.2 + 0.75 * windup;
+        } else if (actor.attackAnimation < swingEnd) {
+          const swing = (actor.attackAnimation - actor.windup) / Math.max(0.001, swingEnd - actor.windup);
+          lunge = 3 * Math.sin(swing * Math.PI);
+          angle += -0.95 + 1.25 * swing;
+        } else {
+          const recovery = Math.min(1, (actor.attackAnimation - swingEnd) / Math.max(0.001, actor.duration - swingEnd));
+          angle += 0.3 * (1 - recovery);
+        }
+      } else if (!enemy && game.player.attackFlash > 0) {
+        const progress = 1 - game.player.attackFlash / 0.17;
+        angle += 0.55 - progress * 1.1;
+      }
+
+      const walking = options.walking || false;
+      const step = walking ? Math.round(Math.sin(actor.animation || 0) * 2.5) : 0;
+      const bob = walking ? Math.round(Math.abs(Math.sin(actor.animation || 0)) * 1.2) : 0;
+      const dodgeLean = !enemy && game.player.dodge > 0 ? 2 : 0;
+      x = Math.round(x + aim.x * lunge + game.player.dodgeDirection.x * dodgeLean);
+      y = Math.round(y + bob + crouch - dodgeLean);
+      const colors = { scout: "#397b55", raider: "#8b3e31", brute: "#70504b" };
+      const armor = enemy ? null : getEquippedArmor();
+      const armorTrim = enemy ? "#d5b66b" : armor.trimColor;
+      let clothes = enemy ? (actor.color || colors[kind] || colors.raider) : armor.color;
+      const pants = enemy && kind === "brute" ? "#4a4145" : "#343e55";
+      const skin = "#e8b982";
+      const hair = enemy && kind === "scout" ? "#334432" : "#342c28";
+      if (!enemy && game.player.dodge > 0) clothes = "#a9d8b5";
+      if (actor.hurt > 0) clothes = "#fff1df";
+
+      rect(x - 9, y + 12, 18, 3, "#355d36");
+      rect(x - 6 + step, y + 6, 5, 5, pants);
+      rect(x + 1 - step, y + 6, 5, 5, pants);
+      rect(x - 5 + step, y + 8, 2, 3, "#59647a");
+      rect(x + 3 - step, y + 8, 2, 3, "#59647a");
+      rect(x - 7 + step, y + 11, 6, 3, "#292d36");
+      rect(x + 1 - step, y + 11, 6, 3, "#292d36");
+      rect(x - 7, y - 1, 14, 9, clothes);
+      if (!enemy) {
+        rect(x - 9, y - 2, 4, 4, armorTrim);
+        rect(x + 5, y - 2, 4, 4, armorTrim);
+        rect(x - 1, y, 2, 4, armorTrim);
+      }
+      rect(x - 5, y, 2, 5, enemy ? "#a7523f" : "#527db0");
+      if (enemy && kind === "brute") {
+        rect(x - 11, y - 3, 5, 5, "#7b8182");
+        rect(x + 6, y - 3, 5, 5, "#7b8182");
+        rect(x - 10, y - 2, 3, 2, "#bcc0b2");
+        rect(x + 7, y - 2, 3, 2, "#bcc0b2");
+      }
+      rect(x - 6, y + 5, 12, 3, enemy ? "#4a3428" : armorTrim);
+      rect(x - 1, y + 5, 3, 2, enemy ? "#d5b66b" : "#f3db8a");
+      rect(x - 9 - step, y, 3, 5, clothes);
+      rect(x + 6 + step, y, 3, 5, clothes);
+      rect(x - 9 - step, y + 4, 2, 2, skin);
+      rect(x + 7 + step, y + 4, 2, 2, skin);
+      rect(x - 4, y - 9, 8, 8, skin);
+      rect(x - 3, y - 8, 1, 5, "#f2cca0");
+      rect(x - 5, y - 11, 10, 4, hair);
+      if (enemy && kind === "scout") {
+        rect(x - 6, y - 11, 12, 4, "#24533d");
+        rect(x - 5, y - 9, 2, 4, "#24533d");
+        rect(x + 3, y - 9, 2, 4, "#24533d");
+      }
+      rect(x - 5, y - 8, 2, 3, hair);
+      rect(x + 2, y - 6, 1, 1, "#302d2a");
+
+      const direction = { x: Math.cos(angle), y: Math.sin(angle) };
+      const swingEnd = actor.windup + (actor.duration - actor.windup) * 0.75;
+      const slashing = (!enemy && game.player.attackFlash > 0)
+        || (enemy && actor.attackAnimation >= actor.windup && actor.attackAnimation <= swingEnd);
+      if (enemy && actor.attackAnimation >= 0 && actor.attackAnimation < actor.windup) {
+        text("!", x, y - 16, 7, "#ffd071", { bold: true });
+      }
+      if (slashing) {
+        const perpendicular = { x: -direction.y, y: direction.x };
+        ctx.lineCap = "round";
+        ctx.strokeStyle = enemy ? "#d9824c" : "#d9a849";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(x + direction.x * 6 - perpendicular.x * 2, y + direction.y * 6 - perpendicular.y * 2);
+        ctx.lineTo(x + direction.x * 32 - perpendicular.x * 2, y + direction.y * 32 - perpendicular.y * 2);
+        ctx.stroke();
+        ctx.strokeStyle = enemy ? "#ffe5ae" : "#fff2b6";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x + direction.x * 6 + perpendicular.x, y + direction.y * 6 + perpendicular.y);
+        ctx.lineTo(x + direction.x * 32 + perpendicular.x, y + direction.y * 32 + perpendicular.y);
+        ctx.stroke();
+      }
+      drawSword(x, y + 2, direction, enemy ? "#cfd4d4" : getEquippedSword().bladeColor);
+    }
+
+    function drawBoss(boss) {
+      const aim = boss.attackAnimation >= 0
+        ? boss.attackDirection
+        : { x: game.player.x - boss.x, y: game.player.y - boss.y };
+      const length = Math.max(0.001, Math.hypot(aim.x, aim.y));
+      const dx = aim.x / length;
+      const dy = aim.y / length;
+      const elapsed = boss.attackAnimation;
+      let angle = Math.atan2(dy, dx);
+      let lunge = 0;
+      let crouch = 0;
+      if (elapsed >= 0 && elapsed < boss.windup) {
+        const charge = elapsed / boss.windup;
+        crouch = 1.5 * charge;
+        angle -= 0.3 + 1.3 * charge;
+      } else if (elapsed >= boss.windup && elapsed < boss.windup + 0.23) {
+        const swing = (elapsed - boss.windup) / 0.23;
+        lunge = 4 * Math.sin(swing * Math.PI);
+        angle += -1.6 + 2.9 * swing;
+      } else if (elapsed >= 0) {
+        const recovery = Math.min(1, (elapsed - boss.windup - 0.23) / 0.27);
+        angle += 1.3 * (1 - recovery);
+      }
+      const bob = Math.sin(boss.animation * 2.2) * 0.8;
+      const screenX = boss.x - cameraDrawX;
+      const screenY = boss.y - cameraDrawY;
+      if (boss.attackAnimation >= 0 && boss.attackPattern === "shockwave") {
+        const charge = Math.min(1, boss.attackAnimation / Math.max(0.001, boss.windup));
+        ctx.strokeStyle = world.theme.accent;
+        ctx.globalAlpha = 0.35 + charge * 0.55;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(screenX, screenY + 5, 12 + charge * 34, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+      const x = Math.round(screenX + dx * lunge);
+      const y = Math.round(screenY + bob + crouch);
+      const armor = boss.hurt > 0 ? "#e3d8c0" : boss.phase === 3 ? "#673c3b" : "#343943";
+      const light = boss.hurt > 0 ? "#fff0d2" : "#646b75";
+      const dark = boss.hurt > 0 ? "#b8aa91" : "#20252d";
+      const stride = boss.moving ? Math.round(Math.sin(boss.animation * 1.7) * 2) : 0;
+      const cape = Math.round(Math.sin(boss.animation * 1.3) * 2);
+      rect(x - 17, y + 15, 34, 4, "#304f32");
+      rect(x - 14 + cape, y - 15, 4, 28, "#542b32");
+      rect(x + 10 + cape, y - 15, 4, 28, "#542b32");
+      rect(x - 12 + cape, y - 16, 24, 28, "#71323a");
+      rect(x - 8 + stride, y + 8, 6, 8, "#282b32");
+      rect(x + 2 - stride, y + 8, 6, 8, "#282b32");
+      rect(x - 9 + stride, y + 13, 8, 4, "#171b21");
+      rect(x + 1 - stride, y + 13, 8, 4, "#171b21");
+      rect(x - 16, y - 14, 8, 9, dark);
+      rect(x + 8, y - 14, 8, 9, dark);
+      rect(x - 14, y - 13, 5, 6, light);
+      rect(x + 9, y - 13, 5, 6, light);
+      rect(x - 12, y - 16, 24, 25, dark);
+      rect(x - 10, y - 15, 20, 22, armor);
+      rect(x - 8, y - 14, 3, 19, light);
+      rect(x - 8, y + 5, 16, 3, "#8c6736");
+      rect(x - 2, y + 3, 5, 5, "#d6b65f");
+      rect(x - 7, y - 9, 14, 4, dark);
+      rect(x - 5, y - 8, 3, 1, "#f5a447");
+      rect(x + 2, y - 8, 3, 1, "#f5a447");
+      rect(x - 11, y - 26, 22, 10, dark);
+      rect(x - 9, y - 25, 18, 7, light);
+      rect(x - 7, y - 22, 14, 5, "#282b31");
+      rect(x - 5, y - 21, 3, 1, "#ff593f");
+      rect(x + 2, y - 21, 3, 1, "#ff593f");
+      rect(x - 12, y - 28, 5, 3, "#c7a86a");
+      rect(x + 7, y - 28, 5, 3, "#c7a86a");
+      rect(x - 14, y - 31, 4, 3, "#c7a86a");
+      rect(x + 10, y - 31, 4, 3, "#c7a86a");
+
+      const directionX = Math.cos(angle);
+      const directionY = Math.sin(angle);
+      const px = -directionY;
+      const py = directionX;
+      const startX = x + directionX * 5;
+      const startY = y + directionY * 5 - 2;
+      const endX = x + directionX * 35;
+      const endY = y + directionY * 35 - 2;
+      ctx.lineCap = "square";
+      ctx.strokeStyle = "#30251d";
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(startX, startY);
+      ctx.lineTo(endX, endY);
+      ctx.stroke();
+      ctx.strokeStyle = "#987044";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(startX, startY);
+      ctx.lineTo(endX, endY);
+      ctx.stroke();
+      const bladeX = x + directionX * 29;
+      const bladeY = y + directionY * 29;
+      ctx.beginPath();
+      ctx.moveTo(bladeX - directionX * 7 + px * 5, bladeY - directionY * 7 + py * 5);
+      ctx.lineTo(bladeX + directionX + px * 14, bladeY + directionY + py * 14);
+      ctx.lineTo(bladeX + directionX * 13 + px * 11, bladeY + directionY * 13 + py * 11);
+      ctx.lineTo(bladeX + directionX * 15 - px * 2, bladeY + directionY * 15 - py * 2);
+      ctx.lineTo(bladeX + directionX * 7 - px * 13, bladeY + directionY * 7 - py * 13);
+      ctx.lineTo(bladeX - directionX * 6 - px * 9, bladeY - directionY * 6 - py * 9);
+      ctx.closePath();
+      ctx.fillStyle = "#aebbc2";
+      ctx.strokeStyle = "#252a30";
+      ctx.lineWidth = 2;
+      ctx.fill();
+      ctx.stroke();
+      if (elapsed >= 0 && elapsed < boss.windup) {
+        text(boss.attackPattern === "shockwave" ? "✦" : "!", x, y - 38, 12, world.theme.accent, { bold: true });
+      }
+      rect(screenX - 18, screenY - 39, 36, 4, "#342c2b");
+      rect(screenX - 18, screenY - 39, 36 * Math.max(0, boss.health) / boss.maxHealth, 4, "#d34c42");
+      text(boss.name, screenX, screenY - 44, 6, "#f2dfad", { bold: true });
+    }
+
+    function drawParticles() {
+      for (const particle of game.particles) {
+        const x = particle.x - cameraDrawX;
+        const y = particle.y - cameraDrawY;
+        if (x < -5 || x > WIDTH + 5 || y < -5 || y > HEIGHT + 5) continue;
+        const size = Math.max(1, particle.size * particle.life / particle.maxLife);
+        rect(x - size / 2, y - size / 2, size, size, particle.color);
+      }
+    }
+
+    function drawHud() {
+      panel(9, 5, 146, 61);
+      rect(17, 12, 4, 5, "#d94e48");
+      rect(23, 12, 4, 5, "#d94e48");
+      rect(18, 15, 8, 5, "#d94e48");
+      rect(20, 19, 4, 3, "#d94e48");
+      text("VIDA", 33, 16, 7, "#f1e8ce", { bold: true, align: "left" });
+      rect(19, 25, 126, 10, "#17251e");
+      rect(21, 27, 122, 6, "#473b35");
+      const healthWidth = 120 * Math.max(0, game.player.health) / PLAYER_MAX_HEALTH;
+      if (healthWidth > 0) {
+        rect(22, 29, healthWidth, 3, game.player.health > 30 ? "#72d66c" : "#e45b4e");
+        rect(22, 29, healthWidth, 1, "#a2ed84");
+      }
+      text(`${game.player.health}/${PLAYER_MAX_HEALTH}`, 144, 40, 7, "#f5f2dc", { bold: true, align: "right" });
+      text("ESQUIVA", 20, 53, 6, "#d8d9bd", { bold: true, align: "left" });
+      rect(74, 50, 71, 6, "#17251e");
+      const dodgeRatio = Math.max(0, 1 - game.player.dodgeCooldown / DODGE_COOLDOWN);
+      if (dodgeRatio > 0) rect(76, 52, 67 * dodgeRatio, 2, game.player.dodgeCooldown <= 0 ? "#68d7c2" : "#579a85");
+      text(game.player.dodgeCooldown <= 0 ? "PRONTA" : `${game.player.dodgeCooldown.toFixed(1)}s`, 144, 60, 5, "#d7e8d6", { align: "right" });
+
+      panel(162, 5, 194, 61);
+      if (game.boss) {
+        text(game.boss.name, 259, 16, 7, "#f2dfad", { bold: true });
+        rect(177, 23, 164, 11, "#17251e");
+        rect(179, 25, 160, 7, "#473b35");
+        rect(180, 26, 158 * Math.max(0, game.boss.health) / game.boss.maxHealth, 5, "#d34c42");
+        text(`${Math.max(0, game.boss.health)}/${game.boss.maxHealth}  ·  FASE ${game.boss.phase}`, 259, 41, 6, "#f5f2dc", { bold: true });
+        text(`NÍVEL ${game.level} · ${currentTheme.name}`, 259, 54, 6, "#c8d7a3");
+      } else {
+        text(`NÍVEL ${game.level} · ${currentTheme.name}`, 259, 16, 7, "#e1d29e", { bold: true });
+        const remaining = game.levelGoal - game.kills;
+        text(`ONDA ${Math.min(game.wave, 2)}/2 · Faltam ${remaining} inimigos`, 259, 31, 6, "#f1e8ce");
+        text(`TEMPO  ${formatTime(game.elapsed)}`, 259, 51, 6, "#b9ccb0");
+      }
+
+      panel(362, 5, 110, 61);
+      text("⚔", 378, 20, 13, "#dbe5e2", { bold: true });
+      text("ABATES", 388, 15, 6, "#d8d9bd", { bold: true, align: "left" });
+      text(`${String(game.kills).padStart(2, "0")}/${game.levelGoal}`, 461, 27, 9, "#fff0c4", { bold: true, align: "right" });
+      rect(387, 36, 74, 5, "#17251e");
+      const progress = 70 * Math.min(game.kills, game.levelGoal) / game.levelGoal;
+      if (progress > 0) rect(389, 37, progress, 3, "#d8b566");
+      text("PONTOS", 388, 52, 5, "#d8d9bd", { bold: true, align: "left" });
+      text(String(game.score).padStart(6, "0"), 461, 53, 7, "#fff0c4", { bold: true, align: "right" });
+      text("MOEDAS", 388, 61, 5, "#e5c76d", { bold: true, align: "left" });
+      text(String(game.coins), 461, 61, 6, "#fff0c4", { bold: true, align: "right" });
+      panel(102, 243, 276, 22);
+      text("WASD / SETAS mover  ·  ESPAÇO esquivar  ·  CLIQUE atacar", 240, 254, 6, "#e5edcf");
+    }
+
+    function drawButton(label, top) {
+      rect(174, top + 3, 132, 32, "#17251e");
+      rect(173, top - 1, 134, 33, "#674b2e");
+      rect(176, top, 128, 29, "#e0bc68");
+      rect(179, top + 2, 122, 24, "#896334");
+      rect(182, top + 4, 116, 3, "#b88b48");
+      rect(182, top + 22, 116, 2, "#65482c");
+      text(label, 240, top + 15, 9, "#fff0c4", { bold: true });
+    }
+
+    function drawSmallButton(label, centerX, top, width, height, disabled = false, selected = false) {
+      const left = centerX - width / 2;
+      rect(left - 2, top + 2, width + 4, height, "#17251e");
+      rect(left, top, width, height - 2, disabled ? "#5d5748" : selected ? "#b18a4d" : "#896334");
+      rect(left + 3, top + 2, width - 6, height - 6, disabled ? "#45443b" : selected ? "#a77739" : "#674b2e");
+      text(label, centerX, top + (height - 2) / 2, 6, disabled ? "#b7b19c" : "#fff0c4", { bold: true });
+    }
+
+    function drawEquipmentIcon(item, category, x, y) {
+      const pixel = (offsetX, offsetY, width, height, color) => {
+        rect(x + offsetX, y + offsetY, width, height, color);
+      };
+      pixel(0, 0, 18, 20, "#18271f");
+      pixel(1, 1, 16, 18, "#243b2e");
+
+      if (category === "swords") {
+        if (item.id === "practice") {
+          pixel(7, 2, 4, 2, item.bladeColor);
+          pixel(6, 4, 6, 6, item.bladeColor);
+          pixel(7, 10, 4, 2, "#e5e4d7");
+          pixel(4, 12, 10, 2, "#896334");
+          pixel(8, 14, 2, 4, "#815332");
+          pixel(7, 18, 4, 1, "#d8b566");
+        } else if (item.id === "bronze") {
+          pixel(8, 1, 2, 2, "#fff0b0");
+          pixel(7, 3, 4, 2, item.bladeColor);
+          pixel(6, 5, 6, 2, item.bladeColor);
+          pixel(5, 7, 8, 2, "#d98938");
+          pixel(6, 9, 6, 3, item.bladeColor);
+          pixel(3, 12, 12, 2, "#e6bd61");
+          pixel(8, 14, 2, 4, "#74432d");
+          pixel(7, 18, 4, 1, "#d8b566");
+        } else if (item.id === "steel") {
+          pixel(8, 1, 2, 2, "#ffffff");
+          pixel(7, 3, 4, 8, item.bladeColor);
+          pixel(6, 5, 1, 5, "#748fa5");
+          pixel(8, 4, 1, 6, "#ffffff");
+          pixel(5, 11, 8, 2, "#3d617a");
+          pixel(8, 13, 2, 4, "#45566b");
+          pixel(7, 17, 4, 2, "#d8b566");
+        } else {
+          pixel(11, 2, 3, 2, "#e5d8ff");
+          pixel(9, 4, 4, 2, item.bladeColor);
+          pixel(7, 6, 4, 2, "#8d72df");
+          pixel(5, 8, 4, 2, item.bladeColor);
+          pixel(4, 10, 3, 2, "#e5d8ff");
+          pixel(2, 12, 9, 2, "#d6b65f");
+          pixel(5, 14, 2, 3, "#583f83");
+          pixel(4, 17, 4, 2, "#c77bd5");
+          pixel(13, 6, 2, 2, "#8fe4ed");
+        }
+        return;
+      }
+
+      if (item.id === "cloth") {
+        pixel(5, 3, 8, 3, "#83a9d8");
+        pixel(3, 5, 12, 8, item.color);
+        pixel(5, 13, 8, 4, "#2c4c77");
+        pixel(7, 6, 4, 7, item.trimColor);
+        pixel(4, 17, 4, 1, "#393d4b");
+        pixel(10, 17, 4, 1, "#393d4b");
+      } else if (item.id === "leather") {
+        pixel(2, 4, 5, 5, "#b9844c");
+        pixel(11, 4, 5, 5, "#b9844c");
+        pixel(4, 5, 10, 11, item.color);
+        pixel(8, 5, 2, 10, "#422e28");
+        pixel(5, 8, 8, 2, item.trimColor);
+        pixel(5, 12, 2, 2, "#e2c172");
+        pixel(11, 12, 2, 2, "#e2c172");
+        pixel(7, 16, 4, 2, "#39312f");
+      } else if (item.id === "steel") {
+        pixel(2, 4, 5, 5, "#c3d0d7");
+        pixel(11, 4, 5, 5, "#c3d0d7");
+        pixel(4, 4, 10, 12, item.color);
+        pixel(6, 6, 6, 7, item.trimColor);
+        pixel(7, 7, 4, 5, "#435665");
+        pixel(4, 13, 10, 2, "#3f4b57");
+        pixel(7, 16, 4, 2, "#303943");
+      } else {
+        pixel(1, 4, 5, 5, "#d8a951");
+        pixel(12, 4, 5, 5, "#d8a951");
+        pixel(4, 4, 10, 13, item.color);
+        pixel(6, 5, 6, 9, item.trimColor);
+        pixel(8, 7, 2, 5, "#65d1d2");
+        pixel(3, 10, 3, 2, "#d8a951");
+        pixel(12, 10, 3, 2, "#d8a951");
+        pixel(7, 16, 4, 2, "#3a2f3a");
+      }
+    }
+
+    function drawMenuFrame(title) {
+      rect(0, 0, WIDTH, HEIGHT, "#1a3028");
+      rect(22, 0, WIDTH - 44, HEIGHT, "#315b35");
+      panel(58, 21, 364, 216);
+      rect(68, 31, 344, 200, "#20392e");
+      rect(76, 39, 328, 6, "#476c45");
+      rect(84, 40, 312, 2, "#d2ad62");
+      rect(78, 217, 324, 3, "#456743");
+      drawSword(127, 93, { x: -0.18, y: 0.98 }, "#dce8e8");
+      drawSword(353, 93, { x: 0.18, y: -0.98 }, "#dce8e8");
+      if (game.menuPage === "main") {
+        text("CRÔNICAS DA MATA", 240, 54, 7, "#b9d1a0", { bold: true });
+        text(title, 240, 83, 12, "#f5e6b6", { bold: true });
+      } else {
+        text(title, 240, 53, 14, "#f5e6b6", { bold: true });
+      }
+      rect(156, 114, 168, 1, "#9d7842");
+      rect(181, 117, 118, 1, "#54734b");
+    }
+
+    function drawShop() {
+      const catalog = game.shopCategory === "swords" ? swordCatalog : armorCatalog;
+      const ownedKey = game.shopCategory === "swords" ? "ownedSwords" : "ownedArmors";
+      text(`SALDO: ${game.coins} MOEDAS`, 240, 65, 7, "#f0d477", { bold: true });
+      drawSmallButton("ESPADAS", 160, 74, 110, 20, false, game.shopCategory === "swords");
+      drawSmallButton("ARMADURAS", 320, 74, 110, 20, false, game.shopCategory === "armors");
+      catalog.forEach((item, index) => {
+        const top = 98 + index * 24;
+        const owned = game.inventory[ownedKey].includes(item.id);
+        const affordable = game.coins >= item.cost;
+        rect(78, top, 324, 22, index % 2 ? "#294334" : "#314c38");
+        drawEquipmentIcon(item, game.shopCategory, 84, top + 1);
+        text(item.name, 108, top + 7, 6, "#f1e8ce", { bold: true, align: "left" });
+        const stat = game.shopCategory === "swords"
+          ? `${item.damage} DANO`
+          : `${Math.round(item.defense * 100)}% DEFESA`;
+        text(`${stat}  ·  ${item.cost} MOEDAS`, 108, top + 16, 5, "#c8d7a3", { align: "left" });
+        drawSmallButton(owned ? "COMPRADA" : affordable ? "COMPRAR" : "SEM SALDO", 360, top + 1, 76, 19, owned || !affordable);
+      });
+      if (game.shopMessage) text(game.shopMessage, 240, 196, 5, "#f0d477");
+      drawButton("VOLTAR", 201);
+    }
+
+    function drawInventory() {
+      text(`SALDO: ${game.coins} MOEDAS`, 240, 65, 7, "#f0d477", { bold: true });
+      text("ESPADAS", 156, 78, 7, "#f0d477", { bold: true });
+      text("ARMADURAS", 324, 78, 7, "#f0d477", { bold: true });
+      game.inventory.ownedSwords.forEach((id, index) => {
+        const item = swordCatalog.find((entry) => entry.id === id);
+        if (!item) return;
+        const top = 86 + index * 26;
+        drawEquipmentIcon(item, "swords", 80, top);
+        text(item.name, 102, top + 5, 5, "#f1e8ce", { align: "left" });
+        text(`${item.damage} dano`, 102, top + 13, 5, "#c8d7a3", { align: "left" });
+        const equipped = game.inventory.equippedSword === id;
+        drawSmallButton(equipped ? "EQUIPADA" : "USAR", 184, top, 70, 19, equipped, equipped);
+      });
+      game.inventory.ownedArmors.forEach((id, index) => {
+        const item = armorCatalog.find((entry) => entry.id === id);
+        if (!item) return;
+        const top = 86 + index * 26;
+        drawEquipmentIcon(item, "armors", 248, top);
+        text(item.name, 270, top + 5, 4, "#f1e8ce", { align: "left" });
+        text(`${Math.round(item.defense * 100)}% defesa`, 270, top + 13, 5, "#c8d7a3", { align: "left" });
+        const equipped = game.inventory.equippedArmor === id;
+        drawSmallButton(equipped ? "EQUIPADA" : "USAR", 365, top, 70, 19, equipped, equipped);
+      });
+      if (game.shopMessage) text(game.shopMessage, 240, 194, 5, "#f0d477");
+      drawButton("VOLTAR", 201);
+    }
+
+    function drawMenu() {
+      const title = game.menuPage === "shop" ? "LOJA"
+        : game.menuPage === "inventory" ? "INVENTÁRIO" : "GUERREIRO DA FLORESTA";
+      drawMenuFrame(title);
+      if (game.menuPage === "shop") {
+        drawShop();
+        return;
+      }
+      if (game.menuPage === "inventory") {
+        drawInventory();
+        return;
+      }
+      text("Atravesse cenários sem fim. Supere cada chefão.", 240, 128, 8, "#e0e7cf");
+      if (game.menuMessage) {
+        text(game.menuMessage, 240, 140, 8, "#ffb8a5", { bold: true });
+        text(`Pontos ${game.lastScore}  ·  Tempo ${formatTime(game.lastElapsed)}`, 240, 150, 6, "#d1dfc7");
+      }
+      text(`MOEDAS: ${game.coins}`, 240, 144, 6, "#f0d477", { bold: true });
+      drawButton(game.menuReturnState ? "VOLTAR À FASE" : "INICIAR JOGO", 155);
+      drawSmallButton("LOJA", 164, 194, 118, 22);
+      drawSmallButton("INVENTÁRIO", 316, 194, 118, 22);
+      text("Derrote os inimigos e o chefão para avançar", 240, 228, 6, "#f0e2b0");
+    }
+
+    function drawEndScreen(victory) {
+      rect(0, 0, WIDTH, HEIGHT, "rgba(19, 36, 29, 0.82)");
+      rect(67, 43, 346, 185, "#1d3329");
+      rect(72, 48, 336, 175, "#31523a");
+      text(victory ? `NÍVEL ${game.level} CONCLUÍDO!` : "Você foi derrotado!", 240, 72, victory ? 14 : 18, victory ? "#f5df8b" : "#ffb8a5", { bold: true });
+      text(
+        victory ? `${game.levelGoal} inimigos e ${currentTheme.boss} derrotados.` : `Você chegou ao nível ${game.level}.`,
+        240, 99, 8, "#e4eedb"
+      );
+      text(`PONTOS  ${game.lastScore}`, 240, 119, 8, "#f5e6b6", { bold: true });
+      text(`TEMPO  ${formatTime(game.lastElapsed)}`, 240, 133, 7, "#d4e0c3");
+      if (victory) text(`MOEDAS +${game.lastCoinsReward}  ·  SALDO ${game.coins}`, 240, 148, 7, "#f0d477", { bold: true });
+      drawButton(victory ? "AVANÇAR DE NÍVEL" : "TENTAR NOVAMENTE", 158);
+      drawSmallButton(victory ? "LOJA / INVENTÁRIO" : "MENU PRINCIPAL", 240, 198, 152, 22);
+    }
+
+    function drawTransitionScreen() {
+      rect(0, 0, WIDTH, HEIGHT, "rgba(16, 26, 21, 0.78)");
+      panel(78, 82, 324, 106);
+      text(`NÍVEL ${game.level}`, 240, 111, 10, world.theme.accent, { bold: true });
+      text(currentTheme.name, 240, 139, 19, "#f5e6b6", { bold: true });
+      text(game.levelEvent ? `EVENTO: ${game.levelEvent.name}` : "Prepare-se para a próxima fase...", 240, 163, 8, "#d4e0c3");
+    }
+
+    function draw() {
+      let shakeX = 0;
+      let shakeY = 0;
+      if (game.shakeTimer > 0 && game.state !== "menu") {
+        shakeX = (fxRng() * 2 - 1) * game.shakeStrength;
+        shakeY = (fxRng() * 2 - 1) * game.shakeStrength;
+      }
+      if (game.state === "menu") {
+        cameraDrawX = (WORLD_WIDTH - WIDTH) / 2;
+        cameraDrawY = (WORLD_HEIGHT - HEIGHT) / 2;
+      } else {
+        cameraDrawX = cameraX + shakeX;
+        cameraDrawY = cameraY + shakeY;
+      }
+
+      ctx.clearRect(0, 0, WIDTH, HEIGHT);
+      drawGround();
+      if (game.state === "menu") {
+        drawMenu();
+        return;
+      }
+
+      for (const enemy of game.enemies.slice().sort((a, b) => a.y - b.y)) {
+        const x = enemy.x - cameraDrawX;
+        const y = enemy.y - cameraDrawY;
+        if (x < -45 || x > WIDTH + 45 || y < -45 || y > HEIGHT + 45) continue;
+        if (enemy.elite) {
+          ctx.strokeStyle = world.theme.accent;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(x, y + 4, 13, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        drawPerson(enemy, x, y, { enemy: true, walking: enemy.moving });
+        rect(x - 8, y - 17, 16, 2, "#352c2a");
+        rect(x - 8, y - 17, 16 * Math.max(0, enemy.health) / enemy.maxHealth, 2, "#df6551");
+      }
+      if (game.boss) drawBoss(game.boss);
+
+      const px = game.player.x - cameraDrawX;
+      const py = game.player.y - cameraDrawY;
+      if (game.player.dodge > 0) {
+        const direction = game.player.dodgeDirection;
+        for (const [index, color] of [[1, "#9acaa0"], [2, "#7ca887"]]) {
+          const x = px - direction.x * index * 7;
+          const y = py - direction.y * index * 7;
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 4 - index;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(x - direction.x * 5, y - direction.y * 5);
+          ctx.lineTo(x, y);
+          ctx.stroke();
+        }
+      }
+      drawPerson(game.player, px, py, { walking: game.player.moving });
+      drawParticles();
+      drawHud();
+      if (game.waveMessageTimer > 0 && game.state === "playing") {
+        panel(135, 80, 210, 25);
+        text(game.waveMessage, 240, 92, 9, "#f5e6b6", { bold: true });
+      }
+      if (game.state === "transition") drawTransitionScreen();
+      if (game.state === "levelComplete") drawEndScreen(true);
+      if (game.state === "defeat") drawEndScreen(false);
+    }
+
+    function canvasPoint(event) {
+      const bounds = canvas.getBoundingClientRect();
+      return {
+        x: ((event.clientX - bounds.left) / bounds.width) * WIDTH,
+        y: ((event.clientY - bounds.top) / bounds.height) * HEIGHT
+      };
+    }
+
+    function handleMenuClick(point) {
+      if (game.menuPage === "main") {
+        if (point.x >= 176 && point.x <= 304 && point.y >= 155 && point.y <= 188) {
+          if (game.menuReturnState) returnFromMenu();
+          else startGame();
+        } else if (point.y >= 192 && point.y <= 218 && point.x >= 105 && point.x <= 223) {
+          game.menuPage = "shop";
+          game.shopMessage = "";
+        } else if (point.y >= 192 && point.y <= 218 && point.x >= 257 && point.x <= 375) {
+          game.menuPage = "inventory";
+          game.shopMessage = "";
+        }
+        return;
+      }
+
+      if (game.menuPage === "shop") {
+        if (point.y >= 74 && point.y <= 95) {
+          if (point.x >= 105 && point.x <= 215) game.shopCategory = "swords";
+          else if (point.x >= 265 && point.x <= 375) game.shopCategory = "armors";
+        } else if (point.y >= 98 && point.y < 194 && point.x >= 322 && point.x <= 398) {
+          const index = Math.floor((point.y - 98) / 24);
+          purchaseEquipment(game.shopCategory, index);
+        } else if (point.y >= 201 && point.y <= 235 && point.x >= 176 && point.x <= 304) {
+          game.menuPage = "main";
+          game.shopMessage = "";
+        }
+        return;
+      }
+
+      if (game.menuPage === "inventory") {
+        if (point.y >= 201 && point.y <= 235 && point.x >= 176 && point.x <= 304) {
+          game.menuPage = "main";
+          game.shopMessage = "";
+          return;
+        }
+        const index = Math.floor((point.y - 86) / 26);
+        if (index < 0 || index >= 4) return;
+        if (point.x >= 149 && point.x <= 219) {
+          const id = game.inventory.ownedSwords[index];
+          if (id) equipEquipment("swords", id);
+        } else if (point.x >= 330 && point.x <= 400) {
+          const id = game.inventory.ownedArmors[index];
+          if (id) equipEquipment("armors", id);
+        }
+      }
+    }
+
+    canvas.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      canvas.focus();
+      activateAudio();
+      const point = canvasPoint(event);
+      lastPointer = point;
+      if (game.state === "menu") {
+        handleMenuClick(point);
+      } else if (game.state === "playing") {
+        attack(point.x + cameraDrawX, point.y + cameraDrawY);
+      } else if (game.state === "levelComplete") {
+        if (point.x >= 176 && point.x <= 304 && point.y >= 157 && point.y <= 191) loadLevel(game.level + 1);
+        else if (point.x >= 164 && point.x <= 316 && point.y >= 198 && point.y <= 221) openMenu("levelComplete");
+      } else if (game.state === "defeat") {
+        if (point.x >= 176 && point.x <= 304 && point.y >= 157 && point.y <= 191) startGame();
+        else if (point.x >= 164 && point.x <= 316 && point.y >= 198 && point.y <= 221) openMenu();
+      }
+    });
+
+    window.addEventListener("keydown", (event) => {
+      const key = event.key.toLowerCase();
+      if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) event.preventDefault();
+      keys.add(key);
+      if (game.state === "menu") {
+        if (key === "escape") {
+          if (game.menuPage === "main") returnFromMenu();
+          else game.menuPage = "main";
+        } else if (game.menuPage === "main" && (key === "enter" || key === " ")) {
+          if (game.menuReturnState) returnFromMenu();
+          else startGame();
+        } else if (game.menuPage === "main" && key === "s") {
+          game.menuPage = "shop";
+        } else if (game.menuPage === "main" && key === "i") {
+          game.menuPage = "inventory";
+        } else if (game.menuPage === "shop" && key === "1") {
+          game.shopCategory = "swords";
+        } else if (game.menuPage === "shop" && key === "2") {
+          game.shopCategory = "armors";
+        }
+      } else if (game.state === "playing" && key === " " && !event.repeat) {
+        startDodge();
+      } else if (game.state === "levelComplete" && (key === "enter" || key === " ")) {
+        loadLevel(game.level + 1);
+      } else if (game.state === "levelComplete" && key === "m") {
+        openMenu("levelComplete");
+      } else if (game.state === "defeat" && (key === "enter" || key === " ")) {
+        startGame();
+      } else if (game.state === "defeat" && key === "m") {
+        openMenu();
+      }
+    });
+
+    window.addEventListener("keyup", (event) => keys.delete(event.key.toLowerCase()));
+    window.addEventListener("blur", () => keys.clear());
+
+    for (const button of document.querySelectorAll("[data-key]")) {
+      const key = button.dataset.key;
+      button.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        button.classList.add("pressed");
+        button.setPointerCapture(event.pointerId);
+        keys.add(key);
+      });
+      const release = (event) => {
+        event.preventDefault();
+        button.classList.remove("pressed");
+        keys.delete(key);
+      };
+      button.addEventListener("pointerup", release);
+      button.addEventListener("pointercancel", release);
+      button.addEventListener("lostpointercapture", release);
+    }
+
+    document.querySelector('[data-action="dodge"]').addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      activateAudio();
+      startDodge();
+    });
+
+    document.querySelector('[data-action="attack"]').addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      activateAudio();
+      const target = nearestFacingTarget();
+      attack(target.x, target.y);
+    });
+
+    function frame(timestamp) {
+      const now = timestamp / 1000;
+      const dt = previousTime ? Math.min(0.05, Math.max(0, now - previousTime)) : 0;
+      previousTime = now;
+      update(dt);
+      draw();
+      window.requestAnimationFrame(frame);
+    }
+
+    window.requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
